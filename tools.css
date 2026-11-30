@@ -1,5 +1,5 @@
 /*
-  Temu Order Exporter — Tools Page v5.4.2
+  Temu Order Exporter — Tools Page v5.5.1
   Same design system as the in-page card:
   Electric Cyan · Google-color rotating border · Glassmorphism · Inter
 */
@@ -846,3 +846,58 @@ body::before {
 ::-webkit-scrollbar-thumb { background: rgba(120,190,215,.3); border-radius: 99px; }
 ::-webkit-scrollbar-thumb:hover { background: var(--tp-cyan); }
 
+
+/* ── Products & Filters tab ──────────────────────────────────── */
+.tp-filter-bar {
+  display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end;
+  margin-top: 10px;
+}
+.tp-filter { display: flex; flex-direction: column; gap: 3px; min-width: 130px; }
+.tp-filter-grow { flex: 1 1 200px; }
+.tp-filter span {
+  color: var(--tp-dim); font-size: 9px; font-weight: 800;
+  letter-spacing: .06em; text-transform: uppercase;
+}
+.tp-filter select, .tp-filter input {
+  height: 30px; padding: 0 8px;
+  color: var(--tp-text); background: var(--tp-surface-2);
+  border: 1px solid var(--tp-border); border-radius: 7px;
+  font: inherit; font-size: 11px; outline: none;
+}
+.tp-filter select:focus, .tp-filter input:focus { border-color: var(--tp-border-s); }
+.tp-filter input[type="number"] { width: 90px; }
+
+.tp-product-list {
+  display: flex; flex-direction: column; gap: 8px;
+  max-height: 560px; overflow-y: auto; padding-right: 4px; margin-top: 8px;
+}
+.tp-product-card {
+  display: grid; grid-template-columns: 64px 1fr auto; gap: 12px; align-items: center;
+  padding: 10px 12px;
+  background: var(--tp-surface); border: 1px solid var(--tp-border); border-radius: 10px;
+}
+.tp-product-card:hover { border-color: rgba(0,229,255,.4); }
+.tp-product-count {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  height: 52px; border-radius: 9px;
+  background: var(--tp-cyan-soft); border: 1px solid rgba(0,229,255,.35);
+}
+.tp-product-count strong { color: var(--tp-cyan); font-size: 18px; font-weight: 900; line-height: 1; }
+.tp-product-count small  { color: var(--tp-muted); font-size: 8px; font-weight: 800; letter-spacing: .08em; margin-top: 3px; }
+.tp-product-main { min-width: 0; }
+.tp-product-title { color: var(--tp-text); font-size: 11.5px; font-weight: 700; line-height: 1.35; }
+.tp-product-meta { margin-top: 3px; color: var(--tp-muted); font-size: 9.5px; line-height: 1.5; word-break: break-word; }
+.tp-product-meta b { color: var(--tp-text-2); font-weight: 700; }
+.tp-product-actions { display: flex; flex-direction: column; gap: 4px; }
+.tp-product-orders {
+  grid-column: 1 / -1;
+  padding: 8px 10px; border-radius: 8px;
+  background: rgba(8,24,42,.8); border: 1px solid rgba(120,190,215,.12);
+  color: var(--tp-text-2); font-size: 10px; line-height: 1.7;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  max-height: 220px; overflow-y: auto; white-space: pre-wrap;
+}
+@media (max-width: 600px) {
+  .tp-product-card { grid-template-columns: 56px 1fr; }
+  .tp-product-actions { grid-column: 1 / -1; flex-direction: row; flex-wrap: wrap; }
+}

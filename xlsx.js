@@ -1,12 +1,12 @@
 /**
- * Temu Order Exporter - XLSX & ZIP Writer (v5.4.2)
+ * Temu Order Exporter - XLSX & ZIP Writer (v5.5.1)
  * Dependency-free generator producing Excel workbooks (.xlsx) with styled tables.
  */
 (() => {
   'use strict';
 
   const C = window.TEMU_CONSTANTS;
-  const { ALL_COLUMNS, MAIN_COLUMNS, ERROR_COLUMNS, dateOnly } = C;
+  const { ALL_COLUMNS, MAIN_COLUMNS, ERROR_COLUMNS, dateOnly, summarizeProducts } = C;
   const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 
   function xmlEscape(value) {
@@ -76,13 +76,13 @@
     'Shipping Date': 22, 'Order Date': 22, 'Tracking Number': 25,
     'Order No': 25, 'Customer Name': 22, 'Product Details': 58,
     'Qty (No)': 12, 'Est. Revenue': 16, 'Shipping Cost': 16,
-    'Carrier': 22, 'SKU ID': 20, 'Goods ID': 22
+    'Carrier': 22, 'SKU ID': 20, 'Goods ID': 22, 'Shipping From': 48
   };
 
   // Columns to merge vertically when consecutive rows belong to the same order / tracking
   const MERGE_COLUMNS = new Set([
     'Shipping Date', 'Order Date', 'Tracking Number', 'Order No',
-    'Customer Name', 'Carrier', 'Shipping Cost', 'Est. Revenue'
+    'Customer Name', 'Carrier', 'Shipping Cost', 'Est. Revenue', 'Shipping From'
   ]);
 
   function recordsMatch(a, b) {
@@ -224,6 +224,46 @@
   }
 
 
+  /* "Product Summary" sheet: how many orders / units per product, which
+     warehouses they ship from, and the order numbers (for buying labels). */
+  const SUMMARY_COLUMNS = ['Product', 'Goods ID', 'SKU ID(s)', 'Orders', 'Total Qty', 'Shipping From', 'Order Nos'];
+  const SUMMARY_WIDTHS  = [58, 22, 24, 10, 11, 48, 60];
+
+  function makeSummarySheetXml(records) {
+    const groups = summarizeProducts(records || [], 'product');
+    const rows = [`<row r="1">${SUMMARY_COLUMNS.map((col, i) => cellXml(1, i, col, 'text', STYLE.HEADER)).join('')}</row>`];
+    groups.forEach((group, index) => {
+      const r = index + 2;
+      const values = [
+        [group.product, 'text'], [group.goodsIds.join(', '), 'text'], [group.skuIds.join(', '), 'text'],
+        [group.orders, 'int'], [group.qty, 'int'], [group.warehouses.join(' | '), 'text'], [group.orderNos.join(', '), 'text']
+      ];
+      rows.push(`<row r="${r}">${values.map(([v, kind], i) => kind === 'int' ? cellXml(r, i, v, 'number', STYLE.INTEGER) : cellXml(r, i, v)).join('')}</row>`);
+    });
+    const totalRow = groups.length + 2;
+    if (groups.length) {
+      const orders = new Set((records || []).map(rec => String(rec?.['Order No'] || '').trim()).filter(Boolean)).size;
+      const qty = groups.reduce((sum, g) => sum + g.qty, 0);
+      rows.push(`<row r="${totalRow}">${[
+        cellXml(totalRow, 0, `TOTAL (${groups.length} products)`, 'text', STYLE.HEADER),
+        cellXml(totalRow, 3, orders, 'number', STYLE.INTEGER),
+        cellXml(totalRow, 4, qty, 'number', STYLE.INTEGER)
+      ].join('')}</row>`);
+    }
+    const lastDataRow = Math.max(groups.length + 1, 1);
+    const lastCol = colLetter(SUMMARY_COLUMNS.length - 1);
+    const cols = SUMMARY_WIDTHS.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join('');
+    return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+  <dimension ref="A1:${lastCol}${groups.length ? totalRow : 1}"/>
+  <sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>
+  <sheetFormatPr defaultRowHeight="18"/>
+  <cols>${cols}</cols>
+  <sheetData>${rows.join('')}</sheetData>
+  <autoFilter ref="A1:${lastCol}${lastDataRow}"/>
+</worksheet>`;
+  }
+
   function makeStylesXml() {
     return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
@@ -295,20 +335,21 @@
 
   function buildWorkbook(records, errors, columns = MAIN_COLUMNS, enableMerge = true) {
     const files = [
-      { name: '[Content_Types].xml', content: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/worksheets/sheet2.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/><Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/><Override PartName="/docProps/app.xml" ContentType="application/vnd.openxmlformats-officedocument.extended-properties+xml"/></Types>` },
+      { name: '[Content_Types].xml', content: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/worksheets/sheet2.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/worksheets/sheet3.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/><Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/><Override PartName="/docProps/app.xml" ContentType="application/vnd.openxmlformats-officedocument.extended-properties+xml"/></Types>` },
       { name: '_rels/.rels', content: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/><Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/extended-properties" Target="docProps/app.xml"/></Relationships>` },
       { name: 'docProps/core.xml', content: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:creator>Temu Order Exporter</dc:creator><cp:lastModifiedBy>Temu Order Exporter</cp:lastModifiedBy><dc:title>Temu Order Export</dc:title></cp:coreProperties>` },
       { name: 'docProps/app.xml', content: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties"><Application>Temu Order Exporter</Application></Properties>` },
-      { name: 'xl/workbook.xml', content: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Orders" sheetId="1" r:id="rId1"/><sheet name="Extraction Status" sheetId="2" r:id="rId2"/></sheets></workbook>` },
-      { name: 'xl/_rels/workbook.xml.rels', content: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet2.xml"/><Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>` },
+      { name: 'xl/workbook.xml', content: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Orders" sheetId="1" r:id="rId1"/><sheet name="Product Summary" sheetId="3" r:id="rId4"/><sheet name="Extraction Status" sheetId="2" r:id="rId2"/></sheets></workbook>` },
+      { name: 'xl/_rels/workbook.xml.rels', content: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet2.xml"/><Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/><Relationship Id="rId4" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet3.xml"/></Relationships>` },
       { name: 'xl/worksheets/sheet1.xml', content: makeSheetXml(records, columns, enableMerge) },
       { name: 'xl/worksheets/sheet2.xml', content: makeErrorsSheetXml(errors) },
+      { name: 'xl/worksheets/sheet3.xml', content: makeSummarySheetXml(records) },
       { name: 'xl/styles.xml', content: makeStylesXml() }
     ];
     return zipStore(files);
   }
 
-  function downloadWorkbook(records, errors, columns, enableMerge = true) {
+  function downloadWorkbook(records, errors, columns, enableMerge = true, fileSuffix = '') {
     // Only known columns, in canonical order — protects against stale storage values.
     const requested = Array.isArray(columns) && columns.length ? columns : MAIN_COLUMNS;
     const activeCols = ALL_COLUMNS.filter(col => requested.includes(col));
@@ -318,7 +359,8 @@
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `temu-orders-${new Date().toISOString().slice(0, 10)}.xlsx`;
+    const suffix = String(fileSuffix || '').replace(/[^a-z0-9_-]+/gi, '-').replace(/^-+|-+$/g, '').slice(0, 40);
+    link.download = `temu-orders-${new Date().toISOString().slice(0, 10)}${suffix ? `-${suffix}` : ''}.xlsx`;
     document.body.appendChild(link);
     link.click();
     link.remove();

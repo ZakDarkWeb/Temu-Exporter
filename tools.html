@@ -18,7 +18,7 @@
       </div>
       <div class="tp-brand-copy">
         <strong>Temu Order Exporter</strong>
-        <small data-role="version">v5.4.2 · WORKSPACE &amp; TOOLS</small>
+        <small data-role="version">v5.5.1 · WORKSPACE &amp; TOOLS</small>
       </div>
     </div>
     <div class="tp-header-actions">
@@ -45,6 +45,10 @@
     <button type="button" class="tp-tab-btn" role="tab" data-tab="tab-search" aria-selected="false">
       <svg viewBox="0 0 16 16" fill="none"><circle cx="6.5" cy="6.5" r="4.5" stroke="currentColor" stroke-width="1.4"/><path d="M10 10L14 14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
       Universal Search
+    </button>
+    <button type="button" class="tp-tab-btn" role="tab" data-tab="tab-products" aria-selected="false">
+      <svg viewBox="0 0 16 16" fill="none"><path d="M2 3h12l-4.5 5.5V13l-3 1.5V8.5L2 3Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>
+      Products &amp; Filters
     </button>
     <button type="button" class="tp-tab-btn" role="tab" data-tab="tab-history" aria-selected="false">
       <svg viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6" stroke="currentColor" stroke-width="1.4"/><path d="M8 5v3.5l2.5 1.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -195,6 +199,55 @@
           </div>
         </div>
         <div class="tp-global-results-list" data-role="global-search-results" aria-live="polite"></div>
+      </section>
+    </div>
+
+    <!-- ═════════════════════════════════════════════════════════ -->
+    <!-- TAB: PRODUCTS & FILTERS (orders per product / warehouse)  -->
+    <!-- ═════════════════════════════════════════════════════════ -->
+    <div class="tp-tab-pane" id="tab-products">
+      <section class="tp-panel" aria-labelledby="products-title">
+        <div class="tp-panel-head">
+          <div>
+            <div class="tp-section-label">
+              <svg width="11" height="11" viewBox="0 0 16 16" fill="none"><path d="M2 3h12l-4.5 5.5V13l-3 1.5V8.5L2 3Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>
+              PRODUCT BREAKDOWN
+            </div>
+            <h2 id="products-title">Orders per Product</h2>
+          </div>
+          <span class="tp-badge" data-role="products-count">0 products</span>
+        </div>
+        <p class="tp-panel-desc">See how many orders each product has, filter by warehouse (Shipping From), then copy the order numbers or download an Excel file for just that product to buy labels in one go.</p>
+        <div class="tp-filter-bar">
+          <label class="tp-filter">
+            <span>Data</span>
+            <select id="products-source" aria-label="Data source"></select>
+          </label>
+          <label class="tp-filter">
+            <span>Group by</span>
+            <select id="products-group" aria-label="Group by">
+              <option value="product">Product (Goods ID)</option>
+              <option value="sku">Variant (SKU ID)</option>
+            </select>
+          </label>
+          <label class="tp-filter">
+            <span>Shipping From</span>
+            <select id="products-warehouse" aria-label="Warehouse filter"></select>
+          </label>
+          <label class="tp-filter">
+            <span>Min orders</span>
+            <input type="number" id="products-min" min="1" value="1" aria-label="Minimum orders">
+          </label>
+          <label class="tp-filter tp-filter-grow">
+            <span>Search</span>
+            <input type="search" id="products-search" placeholder="Product name, SKU ID, Goods ID…" aria-label="Search products">
+          </label>
+        </div>
+        <div class="tp-col-actions" style="margin: 12px 0 4px;">
+          <button type="button" id="btn-products-copy-all" class="tp-btn tp-btn-xs">Copy all shown Order Nos</button>
+          <button type="button" id="btn-products-download-all" class="tp-btn tp-btn-xs">Download shown as Excel</button>
+        </div>
+        <div class="tp-product-list" data-role="products-list" aria-live="polite"></div>
       </section>
     </div>
 

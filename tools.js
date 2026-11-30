@@ -1,5 +1,5 @@
 /**
- * Temu Order Exporter — Workspace & Tools (v5.4.2)
+ * Temu Order Exporter — Workspace & Tools (v5.5.1)
  */
 (() => {
   'use strict';
@@ -236,8 +236,9 @@
       const sku       = String(r['SKU ID'] || '').toLowerCase();
       const goods     = String(r['Goods ID'] || '').toLowerCase();
       const carrier   = String(r['Carrier'] || '').toLowerCase();
+      const shipFrom  = String(r['Shipping From'] || '').toLowerCase();
       return orderNo.includes(q) || tracking.includes(q) || customer.includes(q) ||
-             product.includes(q) || sku.includes(q) || goods.includes(q) || carrier.includes(q);
+             product.includes(q) || sku.includes(q) || goods.includes(q) || carrier.includes(q) || shipFrom.includes(q);
     });
 
     if (badge) badge.textContent = `${matched.length} order${matched.length === 1 ? '' : 's'} found`;
@@ -286,7 +287,8 @@
         ['Revenue', record['Est. Revenue'] || '—'],
         ['Shipping', record['Shipping Cost'] || '—'],
         ['SKU ID', record['SKU ID'] || '—'],
-        ['Goods ID', record['Goods ID'] || '—']
+        ['Goods ID', record['Goods ID'] || '—'],
+        ['Shipping From', record['Shipping From'] || '—']
       ];
 
       fields.forEach(([label, val, isTracking]) => {
@@ -318,6 +320,193 @@
       list.appendChild(card);
     });
   }
+
+  /* ── Products & Filters (orders per product / warehouse) ─── */
+  function productSourceRecords() {
+    const source = $('#products-source')?.value || 'current';
+    if (source === 'current') return (state.records || []).map(cleanRecord);
+    if (source === 'all') return allHistoricalRecords().map(cleanRecord);
+    const entry = historyEntries.find(e => e.id === source);
+    return (entry?.records || []).map(cleanRecord);
+  }
+
+  function renderProductSourceOptions() {
+    const select = $('#products-source');
+    if (!select) return;
+    const previous = select.value || 'current';
+    select.replaceChildren();
+    const add = (value, text) => {
+      const opt = document.createElement('option');
+      opt.value = value; opt.textContent = text;
+      select.appendChild(opt);
+    };
+    add('current', `Current batch (${(state.records || []).length} rows)`);
+    historyEntries.forEach(entry => add(entry.id, `Saved: ${formatDate(entry.createdAt)} · ${Number(entry.orders) || 0} orders`));
+    if (historyEntries.length > 1) add('all', 'All saved sheets');
+    select.value = [...select.options].some(o => o.value === previous) ? previous : 'current';
+  }
+
+  function renderWarehouseOptions(records) {
+    const select = $('#products-warehouse');
+    if (!select) return;
+    const previous = select.value || '';
+    const counts = new Map();
+    records.forEach(r => {
+      const w = C.normalize(r['Shipping From']) || '(not captured)';
+      counts.set(w, (counts.get(w) || 0) + 1);
+    });
+    select.replaceChildren();
+    const all = document.createElement('option');
+    all.value = ''; all.textContent = 'All warehouses';
+    select.appendChild(all);
+    [...counts.entries()].sort((a, b) => b[1] - a[1]).forEach(([name]) => {
+      const opt = document.createElement('option');
+      opt.value = name; opt.textContent = name;
+      select.appendChild(opt);
+    });
+    select.value = counts.has(previous) ? previous : '';
+  }
+
+  let shownProductGroups = [];
+  let lastScopedRecords  = [];
+
+  function filteredProductGroups() {
+    const records   = productSourceRecords();
+    renderWarehouseOptions(records);
+    const warehouse = $('#products-warehouse')?.value || '';
+    const mode      = $('#products-group')?.value || 'product';
+    const minOrders = Math.max(1, Number($('#products-min')?.value) || 1);
+    const q         = ($('#products-search')?.value || '').toLowerCase().trim();
+    const scoped = warehouse
+      ? records.filter(r => (C.normalize(r['Shipping From']) || '(not captured)') === warehouse)
+      : records;
+    lastScopedRecords = scoped;
+    return C.summarizeProducts(scoped, mode).filter(group => {
+      if (group.orders < minOrders) return false;
+      if (!q) return true;
+      return [group.product, ...group.skuIds, ...group.goodsIds].some(v => String(v).toLowerCase().includes(q));
+    });
+  }
+
+  function copyText(text, message) {
+    navigator.clipboard.writeText(text)
+      .then(() => feedback(message, 'success'))
+      .catch(() => feedback('Clipboard is not available.', 'error'));
+  }
+
+  function renderProducts() {
+    const list  = $('[data-role="products-list"]');
+    const badge = $('[data-role="products-count"]');
+    if (!list) return;
+    list.replaceChildren();
+    shownProductGroups = filteredProductGroups();
+    const totalOrders = new Set(shownProductGroups.flatMap(g => g.orderNos)).size;
+    if (badge) badge.textContent = `${shownProductGroups.length} product${shownProductGroups.length === 1 ? '' : 's'} · ${totalOrders} orders`;
+    if (!shownProductGroups.length) {
+      list.appendChild(emptyEl(productSourceRecords().length
+        ? 'No products match these filters.'
+        : 'No order rows in this data source yet. Run an export or pick a saved sheet.'));
+      return;
+    }
+    shownProductGroups.forEach((group, index) => {
+      const card = document.createElement('div');
+      card.className = 'tp-product-card';
+
+      const count = document.createElement('div');
+      count.className = 'tp-product-count';
+      const n = document.createElement('strong'); n.textContent = String(group.orders);
+      const l = document.createElement('small');  l.textContent = group.orders === 1 ? 'ORDER' : 'ORDERS';
+      count.append(n, l);
+
+      const main = document.createElement('div');
+      main.className = 'tp-product-main';
+      const title = document.createElement('div');
+      title.className = 'tp-product-title';
+      title.textContent = group.product;
+      const meta = document.createElement('div');
+      meta.className = 'tp-product-meta';
+      const parts = [
+        ['Qty', String(group.qty)],
+        group.goodsIds.length ? ['Goods ID', group.goodsIds.join(', ')] : null,
+        group.skuIds.length ? ['SKU', group.skuIds.join(', ')] : null,
+        ['Ships from', group.warehouses.join(' | ') || '—']
+      ].filter(Boolean);
+      parts.forEach(([k, v], i) => {
+        if (i) meta.append(' · ');
+        const b = document.createElement('b'); b.textContent = `${k}: `;
+        meta.append(b, v);
+      });
+      main.append(title, meta);
+
+      const actions = document.createElement('div');
+      actions.className = 'tp-product-actions';
+      const mk = (text, action) => {
+        const btn = document.createElement('button');
+        btn.type = 'button'; btn.className = 'tp-copy-btn';
+        btn.textContent = text;
+        btn.dataset.productAction = action;
+        btn.dataset.productIndex = String(index);
+        return btn;
+      };
+      actions.append(mk('Copy Order Nos', 'copy'), mk('Download Excel', 'download'), mk('Show orders', 'toggle'));
+
+      card.append(count, main, actions);
+      list.appendChild(card);
+    });
+  }
+
+  function groupOrderLines(group) {
+    const seen = new Set();
+    return group.records.filter(r => {
+      const key = r['Order No'] || '';
+      if (seen.has(key)) return false;
+      seen.add(key); return true;
+    }).map(r => [r['Order No'], r['Tracking Number'], r['Customer Name'], `x${r['Qty (No)'] || 1}`].filter(Boolean).join('  ·  '));
+  }
+
+  function downloadGroupRecords(groups, suffix) {
+    // Only the product lines of the chosen groups, in the original sheet order,
+    // so same-order rows stay adjacent and cell merging still works.
+    const wanted = new Set(groups.flatMap(g => g.records));
+    const rows = lastScopedRecords.filter(r => wanted.has(r));
+    if (!rows.length) { feedback('Nothing to download for this filter.', 'warning'); return; }
+    const cols = selectedColumns && selectedColumns.length ? selectedColumns : undefined;
+    window.TemuXlsx.downloadWorkbook(rows, [], cols, uiPrefs.mergeCells !== false, suffix);
+    feedback(`Downloading ${new Set(rows.map(r => r['Order No'])).size} orders…`, 'success');
+  }
+
+  $('[data-role="products-list"]')?.addEventListener('click', event => {
+    const btn = event.target.closest('[data-product-action]');
+    if (!btn) return;
+    const group = shownProductGroups[Number(btn.dataset.productIndex)];
+    if (!group) return;
+    const action = btn.dataset.productAction;
+    if (action === 'copy') copyText(group.orderNos.join('\n'), `${group.orderNos.length} order numbers copied.`);
+    if (action === 'download') downloadGroupRecords([group], group.skuIds[0] || group.goodsIds[0] || 'product');
+    if (action === 'toggle') {
+      const card = btn.closest('.tp-product-card');
+      const existing = card.querySelector('.tp-product-orders');
+      if (existing) { existing.remove(); btn.textContent = 'Show orders'; return; }
+      const box = document.createElement('div');
+      box.className = 'tp-product-orders';
+      box.textContent = groupOrderLines(group).join('\n');
+      card.appendChild(box);
+      btn.textContent = 'Hide orders';
+    }
+  });
+
+  $('#btn-products-copy-all')?.addEventListener('click', () => {
+    const nos = [...new Set(shownProductGroups.flatMap(g => g.orderNos))];
+    if (!nos.length) { feedback('No orders in the current filter.', 'warning'); return; }
+    copyText(nos.join('\n'), `${nos.length} order numbers copied.`);
+  });
+  $('#btn-products-download-all')?.addEventListener('click', () => {
+    if (!shownProductGroups.length) { feedback('No orders in the current filter.', 'warning'); return; }
+    downloadGroupRecords(shownProductGroups, 'filtered');
+  });
+  ['#products-source', '#products-group', '#products-warehouse', '#products-min', '#products-search'].forEach(sel => {
+    $(sel)?.addEventListener(sel === '#products-search' || sel === '#products-min' ? 'input' : 'change', () => renderProducts());
+  });
 
   /* ── Render diagnostics ─────────────────────────────────── */
   function renderDiagnostics() {
@@ -456,12 +645,14 @@
     renderDiagnostics();
     renderScheduleStatus();
     renderColGrid();
+    renderProductSourceOptions();
+    renderProducts();
   }
 
   /* ── Download helper (passes selected columns) ──────────── */
   function downloadRecords(records, errors) {
     const cols = selectedColumns && selectedColumns.length ? selectedColumns : undefined;
-    window.TemuXlsx.downloadWorkbook(records, errors, cols);
+    window.TemuXlsx.downloadWorkbook(records, errors, cols, uiPrefs.mergeCells !== false);
   }
 
   /* ── Action runner ──────────────────────────────────────── */
@@ -598,6 +789,10 @@
       state = { ...defaultState(), ...(message.state || {}) };
       renderState();
       renderDiagnostics();
+      if ($('#tab-products')?.classList.contains('active') && ($('#products-source')?.value || 'current') === 'current') {
+        renderProductSourceOptions();
+        renderProducts();
+      }
     }
   });
 
@@ -617,6 +812,7 @@
       $$('.tp-tab-pane').forEach(pane => {
         pane.classList.toggle('active', pane.id === tabId);
       });
+      if (tabId === 'tab-products') { renderProductSourceOptions(); renderProducts(); }
       if (tabId === 'tab-search') {
         setTimeout(() => { $('#global-order-search')?.focus(); }, 120);
       }
