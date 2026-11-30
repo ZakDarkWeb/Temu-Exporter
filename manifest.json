@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Temu Order Exporter",
-  "version": "5.4.2",
-  "description": "Export Temu Seller bulk-shipping orders to Excel. Adaptive background extraction, column selection, Carrier / SKU ID / Goods ID capture, retry handling and a local History & Tools workspace.",
+  "version": "5.6.1",
+  "description": "Export Temu Seller bulk-shipping orders to Excel, with a product filter on the Manage Orders page (orders per product, tick matching orders for bulk labels), Shipping From warehouse column and product summary.",
   "minimum_chrome_version": "111",
   "permissions": [
     "alarms",
@@ -41,10 +41,20 @@
         "content.js"
       ],
       "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://*.temu.com/orders.html*"
+      ],
+      "js": [
+        "constants.js",
+        "orders-filter.js"
+      ],
+      "run_at": "document_idle"
     }
   ],
   "action": {
-    "default_title": "Open Temu Order Exporter",
+    "default_title": "Temu Order Exporter (toggle panel on Temu pages)",
     "default_icon": {
       "16": "icons/icon16.png",
       "32": "icons/icon32.png",

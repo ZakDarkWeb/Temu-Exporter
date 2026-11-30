@@ -1,11 +1,11 @@
 /**
- * Temu Order Exporter — Service Worker (v5.4.2)
+ * Temu Order Exporter — Service Worker (v5.6.1)
  */
 'use strict';
 
 importScripts('constants.js');
 const C = self.TEMU_CONSTANTS;
-const { STORAGE_KEYS, MSG, SELLER_ORIGIN, BULK_PATH, DETAIL_PATH } = C;
+const { STORAGE_KEYS, MSG, SELLER_ORIGIN, BULK_PATH, DETAIL_PATH, ORDERS_PATH } = C;
 
 const STATE_KEY    = STORAGE_KEYS.STATE;
 const UI_KEY       = STORAGE_KEYS.UI;
@@ -782,16 +782,33 @@ async function pump(inputState = null, expectedRunId = null) {
   }
 }
 
+// Toolbar icon: never navigates the current tab.
+//  • Manage Orders page → toggle the product filter panel
+//  • Bulk shipping page  → open the export card
+//  • anything else       → open the Workspace in a new tab
 if (chrome.action?.onClicked?.addListener) {
   chrome.action.onClicked.addListener(async tab => {
+    const openWorkspace = () => chrome.tabs.create({ url: chrome.runtime.getURL('tools.html') }).catch(() => {});
     try {
-      if (tab?.id && tab.url?.startsWith(SELLER_ORIGIN) && new URL(tab.url).pathname === BULK_PATH) {
+      let url = null;
+      try { url = tab?.url ? new URL(tab.url) : null; } catch (_) { url = null; }
+      const onTemu = Boolean(url && /(^|\.)temu\.com$/i.test(url.hostname));
+      const sendToTab = type => new Promise(resolve => {
+        chrome.tabs.sendMessage(tab.id, { type }, response => {
+          void chrome.runtime.lastError;
+          resolve(Boolean(response?.ok));
+        });
+      });
+      if (tab?.id && onTemu && url.pathname === ORDERS_PATH) {
+        if (!(await sendToTab(MSG.TOGGLE_FILTER))) await openWorkspace();
+        return;
+      }
+      if (tab?.id && onTemu && url.pathname === BULK_PATH) {
         chrome.tabs.sendMessage(tab.id, { type: MSG.OPEN_PANEL }, () => { void chrome.runtime.lastError; });
         return;
       }
-      if (tab?.id) await chrome.tabs.update(tab.id, { url: `${SELLER_ORIGIN}${BULK_PATH}` });
-      else await chrome.tabs.create({ url: `${SELLER_ORIGIN}${BULK_PATH}` });
-    } catch (_) { /* user can reopen the bulk page manually if a tab is unavailable */ }
+      await openWorkspace();
+    } catch (_) { await openWorkspace(); }
   });
 }
 

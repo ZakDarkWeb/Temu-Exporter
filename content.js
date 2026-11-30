@@ -384,6 +384,68 @@
     return findSiblingValue('Courier', root) || '';
   }
 
+  // "Shipping from" = warehouse / ship-from address shown on each package card.
+  // The value is rendered on two lines (street, then city/state/ZIP/country);
+  // lines are joined with ", " so the Excel cell reads as one address.
+  function addressText(element) {
+    const raw = String(element?.innerText || element?.textContent || '');
+    return raw.split(/\n+/).map(normalize).filter(Boolean).join(', ');
+  }
+
+  function extractShippingFromDom(root = document) {
+    for (const label of exactTextElements('Shipping from', root)) {
+      const sibling = label.nextElementSibling;
+      if (sibling) {
+        const value = addressText(sibling);
+        if (value && !/^Shipping from$/i.test(value)) return value;
+      }
+      let ancestor = label.parentElement;
+      for (let level = 0; ancestor && level < 3; level += 1, ancestor = ancestor.parentElement) {
+        for (const child of ancestor.children) {
+          if (child === label || child.contains(label)) continue;
+          const value = addressText(child);
+          if (value && !/^Shipping from$/i.test(value)) return value;
+        }
+      }
+    }
+    return '';
+  }
+
+  // Best-effort read of the ship-from address from the page's JSON store.
+  // Field names are not documented, so a few likely shapes are tried; the DOM
+  // reader above remains the reliable source.
+  function shippingFromStructured(...sources) {
+    const KEY_RE = /^(ship(ping)?From(Address)?(Info)?|warehouse(Address|Info|Name)?|send(er)?Address(Info)?|fromAddress(Info)?|shipFromAddressStr|warehouseAddressStr)$/i;
+    const PART_KEYS = ['addressLine1', 'addressLine2', 'address1', 'address2', 'detailAddress', 'street', 'cityName', 'city', 'regionName2', 'stateName', 'provinceName', 'state', 'regionName3', 'postCode', 'postcode', 'zipCode', 'zip', 'regionName1', 'countryName', 'country'];
+    for (const source of sources) {
+      if (!source || typeof source !== 'object') continue;
+      for (const [key, value] of Object.entries(source)) {
+        if (!KEY_RE.test(key) || !value) continue;
+        if (typeof value === 'string' && normalize(value)) return normalize(value);
+        if (typeof value === 'object') {
+          const parts = PART_KEYS.map(part => normalize(value[part])).filter(Boolean);
+          if (parts.length >= 2) return [...new Set(parts)].join(', ');
+        }
+      }
+    }
+    return '';
+  }
+
+  // Structured data is often ready before the package card renders, so give
+  // the "Shipping from" block a short grace period and patch it in.
+  async function fillShippingFrom(records, active) {
+    if (!records.length || records.every(record => normalize(record['Shipping From']))) return records;
+    let value = '';
+    for (let waited = 0; waited <= 4000; waited += 250) {
+      const packageRoot = findPackageContainer(active?.packageId || '');
+      value = extractShippingFromDom(packageRoot) || extractShippingFromDom(document);
+      if (value) break;
+      await sleep(250);
+    }
+    if (!value) return records;
+    return records.map(record => normalize(record['Shipping From']) ? record : { ...record, 'Shipping From': value });
+  }
+
   function extractRecipientNameFromDom() {
     // Walk all label-like divs looking for one whose visible text starts with "Recipient name"
     // The page structure is: div._3XfPagy1 > div._2t_pUr4h ("Recipient name") + div._2-2LmK96 (value)
@@ -424,7 +486,8 @@
       'Tracking Number': trackingNumber,
       'Order No': parseOrderNumberFromDom() || active?.orderNo || '',
       'Customer Name': findSiblingValue('Recipient name') || extractRecipientNameFromDom(),
-      'Carrier': carrier
+      'Carrier': carrier,
+      'Shipping From': extractShippingFromDom(packageRoot) || extractShippingFromDom(document)
     };
     return products.map((product, index) => ({
       ...common,
@@ -537,6 +600,7 @@
       // SKU ID and Goods ID from structured data
       const skuId   = normalize(order.skuId   || order.skuSn   || order.goodsSkuSn || '');
       const goodsId = normalize(order.goodsId || order.goodsSn || order.goodsNo    || '');
+      const shippingFrom = shippingFromStructured(entry.packageData, entry.interline, entry.orderPackage, parent);
       return {
         'Shipping Date': dateOnly(entry.packageData.sendTimeStr || ''),
         'Order Date': dateOnly(parent.localParentOrderTimeStr || ''),
@@ -557,7 +621,8 @@
         'Shipping Cost': index === 0 ? shippingTotal : '',
         'Carrier':   carrier,
         'SKU ID':    skuId,
-        'Goods ID':  goodsId
+        'Goods ID':  goodsId,
+        'Shipping From': shippingFrom
       };
     });
     return { records, store };
@@ -648,6 +713,7 @@
       }
       const missing = [...new Set(records.flatMap((record, index) => missingFields(record, index)))];
       if (!allRecordsComplete(records)) throw new Error(`Order-detail data was incomplete after rendering. Missing: ${missing.join(', ') || 'unknown fields'}`);
+      records = await fillShippingFrom(records, active);
       const notes = selectorMisses.size ? [`primary selector missed: ${[...selectorMisses].join(', ')} (fallback used)`] : [];
       await sendMessageWithAck({ type: MSG.DETAIL_RESULT, records, missing: notes });
     } catch (error) {

@@ -1,5 +1,40 @@
 # Changelog
 
+## 5.6.1 — 2026-11-30
+
+### Changed
+- **Shipping From goes in column Q**: In the exported Orders sheet the ship-from address is always written in column Q. The columns between the last other column and Q are left blank (no header).
+
+## 5.6.0 — 2026-11-30
+
+### Fixed
+- **Product Filter names**: Orders with several products no longer create bogus chips such as "×1" or "Buy from Amazon"; each product block in the cell is read separately.
+- **Filter loading**: The filter no longer latches onto another extension's table full of PO numbers (e.g. a "Pickup overdue" banner) — it picks the Temu table with Goods IDs and checkboxes. Rows hidden by the filter are read correctly on re-scan.
+- **Tick shown selects only the chosen product**: Orders on the page that are not picked are unticked, so ticking one product no longer leaves every order selected.
+- **Ticking actually works on live Temu**: Temu's checkbox ignores clicks sent to the `<input>`, so the filter now clicks its `<label>` wrapper (as a real click does). Manual ticks are tracked from clicks instead of `change` events.
+- **Overdue banners no longer cover the order**: Temu reserves room for the orange "This order has already exceeded…" banner by measuring it; if it measured while the filter had the row hidden, the banner overlapped the order once shown again. The filter now makes Temu re-measure (resize event) whenever it shows rows again.
+- **Pagination**: Page buttons are found on Temu's `beast-core-pagination` pager (used by Count all pages).
+
+### Added
+- **Drag to select / deselect**: Press on an order's checkbox — or anywhere in its "Order date" cell (shows a + cursor) — and drag up or down — every row you pass gets the same state as the first one (unticked → ticks them, ticked → unticks them). The page scrolls when you drag near the top or bottom edge, and dragged rows count toward the picked total.
+- **Picks add up across pages**: Orders ticked with the filter are remembered for the tab. Pick a product on page 1, go to page 2 and tick it again — the bar shows the running total ("Picked 27 orders · 12 on this page"), each chip shows ✓N picked, and going back to a page re-ticks its picked orders. **Copy** copies every picked order number; **Clear** unticks and forgets them. The chosen product filter also stays on when changing page.
+
+## 5.5.1 — 2026-11-30
+
+### Added
+- **Product Filter on Manage Orders (`orders.html`)**: Side panel that groups the visible orders by product (Goods ID) or variant (SKU ID) with order counts and thumbnails. Pick one or more products to filter the table, then **Tick shown orders** to select them for Temu's *Buy shipping in bulk*, or copy their order numbers. **Count all pages** walks the pagination and shows totals across every page. Panel can be minimized or moved left/right.
+
+### Changed
+- **Toolbar icon no longer navigates the current tab.** On Manage Orders it toggles the Product Filter, on the bulk-shipping page it opens the export card, everywhere else it opens the Workspace in a new tab.
+
+## 5.5.0 — 2026-11-30
+
+### Added
+- **Shipping From column**: Captures the warehouse / ship-from address from each package card on the order-detail page (two-line address joined into one cell). Included in the default export, merged for multi-product orders, and searchable in Universal Search.
+- **Product Summary sheet**: Every workbook now has a `Product Summary` sheet listing each product with its order count, total qty, Goods ID / SKU IDs, warehouses and order numbers, sorted by most orders.
+- **Products & Filters tab** (Workspace): Orders-per-product view for the current batch or any saved sheet. Filter by warehouse, minimum orders, search text, group by product or SKU variant; copy order numbers or download an Excel file for just the filtered products to buy labels in bulk.
+- Workspace downloads now respect the "merge same-order cells" preference.
+
 ## 5.4.2 — 2026-09-22
 
 ### Added & Fixed
