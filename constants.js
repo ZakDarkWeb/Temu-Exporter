@@ -1,5 +1,5 @@
 /*
- * constants.js (v5.5.0) — single source of truth shared by worker.js (via importScripts),
+ * constants.js (v5.5.1) — single source of truth shared by worker.js (via importScripts),
  * content.js (via manifest content_scripts) and tools.js (via <script>).
  *
  * Nothing in here touches the DOM or chrome.* APIs, so it is safe in every context.
@@ -10,6 +10,7 @@
   const SELLER_ORIGIN = 'https://seller.temu.com';
   const BULK_PATH     = '/buy-shipping-bulk-details.html';
   const DETAIL_PATH   = '/order-detail.html';
+  const ORDERS_PATH   = '/orders.html';
 
   /* Storage keys. Bump the suffix when the shape of the stored value changes. */
   const STORAGE_KEYS = Object.freeze({
@@ -58,7 +59,8 @@
     STATE_UPDATE: 'TEMU_STATE_UPDATE', LOG: 'TEMU_LOG',
     OPEN_PANEL: 'TEMU_OPEN_PANEL', OPEN_TOOLS: 'TEMU_OPEN_TOOLS',
     SCHEDULE_SET: 'TEMU_SCHEDULE_SET', UI_PREFS_UPDATE: 'TEMU_UI_PREFS_UPDATE',
-    DETAIL_RESULT: 'TEMU_DETAIL_RESULT', DETAIL_ERROR: 'TEMU_DETAIL_ERROR'
+    DETAIL_RESULT: 'TEMU_DETAIL_RESULT', DETAIL_ERROR: 'TEMU_DETAIL_ERROR',
+    TOGGLE_FILTER: 'TEMU_TOGGLE_FILTER'
   });
 
   /* ── Pure helpers ─────────────────────────────────────────────── */
@@ -141,7 +143,7 @@
   }
 
   root.TEMU_CONSTANTS = Object.freeze({
-    SELLER_ORIGIN, BULK_PATH, DETAIL_PATH, STORAGE_KEYS,
+    SELLER_ORIGIN, BULK_PATH, DETAIL_PATH, ORDERS_PATH, STORAGE_KEYS,
     REQUIRED_COLUMNS, OPTIONAL_COLUMNS, ALL_COLUMNS, MAIN_COLUMNS, ERROR_COLUMNS,
     BLANK_ALLOWED_ON_CONTINUATION, HISTORY_LIMIT, DEFAULT_UI_PREFS, SPEED_PROFILES, MSG,
     normalize, dateOnly, moneyNumber, missingRequiredFields, summarizeProducts

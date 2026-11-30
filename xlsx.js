@@ -1,5 +1,5 @@
 /**
- * Temu Order Exporter - XLSX & ZIP Writer (v5.5.0)
+ * Temu Order Exporter - XLSX & ZIP Writer (v5.5.1)
  * Dependency-free generator producing Excel workbooks (.xlsx) with styled tables.
  */
 (() => {

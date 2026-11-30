@@ -1,5 +1,13 @@
 # Changelog
 
+## 5.5.1 — 2026-11-30
+
+### Added
+- **Product Filter on Manage Orders (`orders.html`)**: Side panel that groups the visible orders by product (Goods ID) or variant (SKU ID) with order counts and thumbnails. Pick one or more products to filter the table, then **Tick shown orders** to select them for Temu's *Buy shipping in bulk*, or copy their order numbers. **Count all pages** walks the pagination and shows totals across every page. Panel can be minimized or moved left/right.
+
+### Changed
+- **Toolbar icon no longer navigates the current tab.** On Manage Orders it toggles the Product Filter, on the bulk-shipping page it opens the export card, everywhere else it opens the Workspace in a new tab.
+
 ## 5.5.0 — 2026-11-30
 
 ### Added

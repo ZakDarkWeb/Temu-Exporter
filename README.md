@@ -1,10 +1,11 @@
-# Temu Order Exporter (v5.5.0)
+# Temu Order Exporter (v5.5.1)
 
 Chrome extension (Manifest V3) that exports orders from the Temu Seller **Buy shipping in bulk** page to a structured, professional Excel workbook (.xlsx).
 
 ## Key Features
 
 - **Same-Order Cell Merging** — Intelligently merges **Tracking Number**, Order No, Order Date, Shipping Date, Customer Name, Carrier, Est. Revenue, and Shipping Cost cells vertically for multi-product orders in Excel.
+- **Product Filter on Manage Orders** — On `orders.html` a side panel shows how many orders each product (or SKU variant) has, filters the table to the products you pick, ticks those orders for *Buy shipping in bulk*, copies their order numbers, and can count across all pages. Click the toolbar icon to show/hide it.
 - **Shipping From (Warehouse) Column** — Ship-from address of every package, so you know which warehouse each order ships from.
 - **Product Summary & Filters** — `Product Summary` sheet in every workbook plus a Workspace tab showing orders per product, filterable by warehouse, with one-click copy of order numbers or a per-product Excel download for buying labels.
 - **Multi-Page Auto-Pagination** — Automatically navigates through multi-page bulk order batches and merges all records into a single Excel export.
@@ -39,6 +40,7 @@ All processing is 100% local. No data leaves your browser.
 | `content.js` | Bulk page: floating card UI, live order detection. Detail page: data extraction. |
 | `xlsx.js` | XLSX/ZIP writer (native, zero dependencies). |
 | `tools.html/js/css` | Modern tabbed Workspace: live batch monitor, search, history archive, settings. |
+| `orders-filter.js` | Manage Orders page: product filter panel (counts per product, filter, tick orders for bulk labels). |
 | `content.css` | Draggable cyber-glass floating card and minimized circular ring gauge styles. |
 
 ## Development & Installation
