@@ -1,5 +1,5 @@
 /**
- * Temu Order Exporter — Service Worker (v5.4.2)
+ * Temu Order Exporter — Service Worker (v5.5.0)
  */
 'use strict';
 

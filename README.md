@@ -1,10 +1,12 @@
-# Temu Order Exporter (v5.4.2)
+# Temu Order Exporter (v5.5.0)
 
 Chrome extension (Manifest V3) that exports orders from the Temu Seller **Buy shipping in bulk** page to a structured, professional Excel workbook (.xlsx).
 
 ## Key Features
 
 - **Same-Order Cell Merging** — Intelligently merges **Tracking Number**, Order No, Order Date, Shipping Date, Customer Name, Carrier, Est. Revenue, and Shipping Cost cells vertically for multi-product orders in Excel.
+- **Shipping From (Warehouse) Column** — Ship-from address of every package, so you know which warehouse each order ships from.
+- **Product Summary & Filters** — `Product Summary` sheet in every workbook plus a Workspace tab showing orders per product, filterable by warehouse, with one-click copy of order numbers or a per-product Excel download for buying labels.
 - **Multi-Page Auto-Pagination** — Automatically navigates through multi-page bulk order batches and merges all records into a single Excel export.
 - **Tab Pooling & Recycling Engine** — Reuses persistent background tabs to scrape order details with 70% less RAM usage and zero tab creation churn.
 - **Speed & Safety Profiles**:

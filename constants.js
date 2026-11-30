@@ -1,5 +1,5 @@
 /*
- * constants.js (v5.4.2) — single source of truth shared by worker.js (via importScripts),
+ * constants.js (v5.5.0) — single source of truth shared by worker.js (via importScripts),
  * content.js (via manifest content_scripts) and tools.js (via <script>).
  *
  * Nothing in here touches the DOM or chrome.* APIs, so it is safe in every context.
@@ -28,10 +28,10 @@
   ]);
 
   /* Optional columns: may be blank and never fail validation. */
-  const OPTIONAL_COLUMNS = Object.freeze(['Carrier', 'SKU ID', 'Goods ID']);
+  const OPTIONAL_COLUMNS = Object.freeze(['Carrier', 'SKU ID', 'Goods ID', 'Shipping From']);
 
   const ALL_COLUMNS  = Object.freeze([...REQUIRED_COLUMNS, ...OPTIONAL_COLUMNS]);
-  const MAIN_COLUMNS = REQUIRED_COLUMNS; // default export set (backward compatible)
+  const MAIN_COLUMNS = Object.freeze([...REQUIRED_COLUMNS, 'Shipping From']); // default export set
   const ERROR_COLUMNS = Object.freeze(['Time', 'Order No', 'Package ID', 'Attempts', 'Error']);
 
   /* Columns where a blank value is allowed on continuation lines (line 2+ of a multi-product order). */
@@ -94,10 +94,56 @@
     );
   }
 
+  /**
+   * Group export records by product for the "Product Summary" sheet and the
+   * Products tab. mode 'product' groups by Goods ID (falls back to title);
+   * mode 'sku' groups by SKU ID (variant level). Orders are counted by unique
+   * Order No, so a multi-line order counts once per product.
+   */
+  function summarizeProducts(records, mode = 'product') {
+    const groups = new Map();
+    (records || []).forEach(record => {
+      if (!record) return;
+      const title = normalize(record['Product Details']);
+      const sku   = normalize(record['SKU ID']);
+      const goods = normalize(record['Goods ID']);
+      if (!title && !sku && !goods) return;
+      const key = mode === 'sku'
+        ? (sku ? `sku:${sku}` : `title:${title.toLowerCase()}`)
+        : (goods ? `goods:${goods}` : `title:${title.toLowerCase()}`);
+      let group = groups.get(key);
+      if (!group) {
+        group = { key, product: title, goodsIds: new Set(), skuIds: new Set(), orderNos: new Set(), warehouses: new Map(), qty: 0, records: [] };
+        groups.set(key, group);
+      }
+      if (!group.product && title) group.product = title;
+      if (goods) group.goodsIds.add(goods);
+      if (sku) group.skuIds.add(sku);
+      const orderNo = normalize(record['Order No']);
+      if (orderNo) group.orderNos.add(orderNo);
+      const warehouse = normalize(record['Shipping From']);
+      if (warehouse) group.warehouses.set(warehouse, (group.warehouses.get(warehouse) || 0) + 1);
+      const qty = Number(String(record['Qty (No)'] ?? '').replace(/[^0-9.]/g, ''));
+      group.qty += Number.isFinite(qty) && qty > 0 ? qty : 1;
+      group.records.push(record);
+    });
+    return [...groups.values()].map(group => ({
+      key: group.key,
+      product: group.product || '(untitled product)',
+      goodsIds: [...group.goodsIds],
+      skuIds: [...group.skuIds],
+      orderNos: [...group.orderNos],
+      orders: group.orderNos.size || group.records.length,
+      qty: group.qty,
+      warehouses: [...group.warehouses.entries()].sort((a, b) => b[1] - a[1]).map(([name]) => name),
+      records: group.records
+    })).sort((a, b) => b.orders - a.orders || b.qty - a.qty || a.product.localeCompare(b.product));
+  }
+
   root.TEMU_CONSTANTS = Object.freeze({
     SELLER_ORIGIN, BULK_PATH, DETAIL_PATH, STORAGE_KEYS,
     REQUIRED_COLUMNS, OPTIONAL_COLUMNS, ALL_COLUMNS, MAIN_COLUMNS, ERROR_COLUMNS,
     BLANK_ALLOWED_ON_CONTINUATION, HISTORY_LIMIT, DEFAULT_UI_PREFS, SPEED_PROFILES, MSG,
-    normalize, dateOnly, moneyNumber, missingRequiredFields
+    normalize, dateOnly, moneyNumber, missingRequiredFields, summarizeProducts
   });
 })(typeof self !== 'undefined' ? self : globalThis);
