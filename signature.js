@@ -9,6 +9,9 @@
  *       → appends a centred footer row with the badge (handy for popups)
  *   BASIT_SIGNATURE.showCard()      → opens the animated credit card
  *   BASIT_SIGNATURE.hook(element)   → 5 quick clicks on element open the card
+ *   <div data-basit-credit></div>    → filled with the badge automatically
+ *       (optional data-theme="dark|light", data-size="md"; default picks the
+ *        theme from the background colour behind the placeholder)
  * A styled credit line is also printed once in the DevTools console.
  */
 (function attachBasitSignature(root) {
@@ -240,6 +243,38 @@
     });
   }
 
-  root.BASIT_SIGNATURE = Object.freeze({ name: NAME, tag: TAG, logo: LOGO, printConsole, badge, mountFooter, showCard, hook });
+  /* ── Auto-mount for HTML pages (popups, side panels, options) ── */
+  function isLightBehind(el) {
+    const view = el.ownerDocument && el.ownerDocument.defaultView;
+    for (let node = el; node && node.nodeType === 1; node = node.parentElement) {
+      const match = (view.getComputedStyle(node).backgroundColor || '').match(/[\d.]+/g);
+      if (!match) continue;
+      const [r, g, b, a = 1] = match.map(Number);
+      if (a < 0.5) continue;
+      return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255 > 0.55;
+    }
+    const scheme = view.matchMedia && view.matchMedia('(prefers-color-scheme: light)').matches;
+    return Boolean(scheme);
+  }
+
+  function autoMount(doc) {
+    doc = doc || root.document;
+    if (!doc || !doc.querySelectorAll) return;
+    doc.querySelectorAll('[data-basit-credit]').forEach(slot => {
+      if (slot.__basitMounted) return;
+      slot.__basitMounted = true;
+      if (!slot.getAttribute('style')) slot.style.cssText = 'display:flex;justify-content:center;align-items:center;padding:10px 0 8px;';
+      const wanted = slot.getAttribute('data-theme');
+      const theme = wanted === 'light' || wanted === 'dark' ? wanted : (isLightBehind(slot) ? 'light' : 'dark');
+      slot.appendChild(badge(doc, { theme, size: slot.getAttribute('data-size') || 'sm' }));
+    });
+  }
+
+  if (root.document) {
+    if (root.document.readyState === 'loading') root.document.addEventListener('DOMContentLoaded', () => autoMount(), { once: true });
+    else autoMount();
+  }
+
+  root.BASIT_SIGNATURE = Object.freeze({ name: NAME, tag: TAG, logo: LOGO, printConsole, badge, mountFooter, autoMount, showCard, hook });
   printConsole();
 })(typeof self !== 'undefined' ? self : globalThis);
