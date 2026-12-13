@@ -1,5 +1,6 @@
 {
   "manifest_version": 3,
+  "author": "Basit",
   "name": "Temu Order Exporter",
   "version": "5.6.1",
   "description": "Export Temu Seller bulk-shipping orders to Excel, with a product filter on the Manage Orders page (orders per product, tick matching orders for bulk labels), Shipping From warehouse column and product summary.",
