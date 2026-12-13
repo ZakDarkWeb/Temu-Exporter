@@ -1,11 +1,10 @@
 /* Made by Basit · © Basit */
-try { console.log('%cMade by Basit', 'color:#98a2b3;font-size:10px'); } catch (e) {}
 /**
- * Temu Order Exporter — Service Worker (v5.6.1)
+ * Temu Order Exporter — Service Worker (v5.6.2)
  */
 'use strict';
 
-importScripts('constants.js');
+importScripts('constants.js', 'signature.js');
 const C = self.TEMU_CONSTANTS;
 const { STORAGE_KEYS, MSG, SELLER_ORIGIN, BULK_PATH, DETAIL_PATH, ORDERS_PATH } = C;
 

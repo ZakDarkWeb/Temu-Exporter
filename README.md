@@ -1,4 +1,4 @@
-# Temu Order Exporter (v5.6.1)
+# Temu Order Exporter (v5.6.2)
 
 Chrome extension (Manifest V3) that exports orders from the Temu Seller **Buy shipping in bulk** page to a structured, professional Excel workbook (.xlsx).
 

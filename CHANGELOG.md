@@ -1,5 +1,11 @@
 # Changelog
 
+## 5.6.2 — 2026-12-13
+
+### Added
+- **Visible "Made by Basit" credit with logo**: Workspace header and footer, the Product Filter bar and side panel on Manage Orders, and the in-page export card subtitle. Clicking the badge (or 5 quick clicks on the logo / filter title) opens a credit card with the logo.
+- New drop-in `signature.js` (also loaded by the service worker) prints a "Made with ♥ by Basit" line with the logo in the DevTools console. Excel file properties now list Basit as Author / Company.
+
 ## 5.6.1 — 2026-11-30
 
 ### Changed

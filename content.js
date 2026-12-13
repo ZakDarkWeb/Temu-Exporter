@@ -1035,7 +1035,7 @@
           <div class="temu-exporter-logo" aria-hidden="true">
             <img class="te-header-icon te-fab-icon" src="" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%;display:block;">
           </div>
-          <div class="temu-exporter-brand-copy"><strong>Temu Order Exporter</strong><small>Seller workflow assistant</small></div>
+          <div class="temu-exporter-brand-copy"><strong>Temu Order Exporter</strong><small>Seller workflow assistant · by Basit</small></div>
         </div>
         <div class="temu-exporter-toolbar">
           <button type="button" class="temu-exporter-tools-button" data-action="tools" title="History &amp; Tools" aria-label="Open History and Tools">${svgIcon('history')}<small>Tools</small></button>
@@ -1187,6 +1187,7 @@
       <div class="temu-exporter-resize-handle" aria-hidden="true" title="Drag to resize"></div>
     `;
     document.documentElement.appendChild(panel);
+    window.BASIT_SIGNATURE?.hook(panel.querySelector('.temu-exporter-logo'));
     // Set the icon src correctly via runtime URL (works for both header and FAB)
     const headerImg = panel.querySelector('img.te-header-icon');
     if (headerImg) headerImg.src = chrome.runtime.getURL('icons/icon128.png');

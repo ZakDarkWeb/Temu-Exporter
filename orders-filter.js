@@ -1,6 +1,6 @@
 /* Made by Basit · © Basit */
 /**
- * Temu Order Exporter — Orders-page Product Filter (v5.6.1)
+ * Temu Order Exporter — Orders-page Product Filter (v5.6.2)
  *
  * Runs on the Temu Seller "Manage Orders" list (orders.html). Reads the rendered
  * order table, groups the rows by product (Goods ID) or variant (SKU ID) and
@@ -646,6 +646,7 @@
     .btn.primary { background: #ff6a00; border-color: #ff6a00; color: #fff; }
     .status { padding: 6px 14px; color: #8ab4c2; font-size: 11px; min-height: 26px; border-bottom: 1px solid rgba(120,190,215,.12); }
     .status b { color: #00e5ff; }
+    .credit { display: flex; justify-content: center; padding: 8px 10px; border-top: 1px solid rgba(120,190,215,.14); background: rgba(4,16,30,.9); }
     .list { flex: 1; overflow-y: auto; padding: 8px; display: flex; flex-direction: column; gap: 6px; }
     .item { display: grid; grid-template-columns: 44px 1fr auto; gap: 9px; align-items: center; padding: 7px; border-radius: 10px; border: 1px solid rgba(120,190,215,.16); background: #081828; cursor: pointer; text-align: left; color: inherit; width: 100%; }
     .item:hover { border-color: rgba(0,229,255,.45); }
@@ -696,6 +697,7 @@
         </div>
         <div class="status" data-ref="status"></div>
         <div class="list" data-ref="list"></div>
+        <div class="credit" data-ref="credit"></div>
       </section>`;
     ui = {
       shadow,
@@ -708,6 +710,10 @@
       list: shadow.querySelector('[data-ref="list"]')
     };
     shadow.addEventListener('click', onClick);
+    if (window.BASIT_SIGNATURE) {
+      shadow.querySelector('[data-ref="credit"]')?.appendChild(window.BASIT_SIGNATURE.badge(document, { container: shadow }));
+      window.BASIT_SIGNATURE.hook(shadow.querySelector('.head strong'), shadow);
+    }
     ui.search.addEventListener('input', () => renderList());
     document.documentElement.appendChild(host);
     setOpen(prefs.open);
@@ -956,6 +962,7 @@
           <button class="act-btn primary" type="button" data-bar-act="select" title="Tick only the orders of the chosen product(s) on this page; picks from other pages are kept and added up">Tick shown</button>
           <button class="act-btn" type="button" data-bar-act="unselect" title="Untick the shown orders and remove them from the picked total">Untick</button>
           <button class="act-btn" type="button" data-bar-act="panel" title="Open side panel for multi-page scan & export">Panel</button>
+          <span data-ref="credit"></span>
         </div>
         <div class="picked" data-ref="picked">
           <span data-ref="pickedText"></span>
@@ -974,6 +981,10 @@
     };
     shadow.addEventListener('click', onBarClick);
     barUi.search.addEventListener('input', () => renderBar());
+    if (window.BASIT_SIGNATURE) {
+      shadow.querySelector('[data-ref="credit"]')?.appendChild(window.BASIT_SIGNATURE.badge(document, { container: shadow, theme: 'light' }));
+      window.BASIT_SIGNATURE.hook(shadow.querySelector('.label'), shadow);
+    }
   }
 
   function attachBar(table) {

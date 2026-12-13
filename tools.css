@@ -1,6 +1,6 @@
 /* Made by Basit · © Basit */
 /*
-  Temu Order Exporter — Tools Page v5.6.1
+  Temu Order Exporter — Tools Page v5.6.2
   Same design system as the in-page card:
   Electric Cyan · Google-color rotating border · Glassmorphism · Inter
 */
@@ -610,6 +610,8 @@ body::before {
   color: var(--tp-muted); font-size: 11px; font-weight: 600;
   background: rgba(4,10,22,.85);
 }
+
+  .tp-footer-right { display: inline-flex; align-items: center; gap: 10px; }
 
 /* ── Universal Order Search ──────────────────────────────────── */
 .tp-global-search-panel {

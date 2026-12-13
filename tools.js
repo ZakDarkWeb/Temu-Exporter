@@ -1,6 +1,6 @@
 /* Made by Basit · © Basit */
 /**
- * Temu Order Exporter — Workspace & Tools (v5.6.1)
+ * Temu Order Exporter — Workspace & Tools (v5.6.2)
  */
 (() => {
   'use strict';
@@ -821,6 +821,14 @@
   });
 
   // Init
+  // Author credit (visible): header pill + footer pill, logo opens the card on 5 clicks.
+  (() => {
+    const sig = window.BASIT_SIGNATURE;
+    if (!sig) return;
+    $('[data-role="basit-header"]')?.appendChild(sig.badge(document, { size: 'md' }));
+    $('[data-role="basit-footer"]')?.appendChild(sig.badge(document, { text: 'Made with \u2665 by Basit' }));
+    sig.hook($('.tp-logo'));
+  })();
   const versionEl = $('[data-role="version"]');
   if (versionEl) versionEl.textContent = `WORKSPACE & TOOLS · v${chrome.runtime.getManifest().version}`;
   const footerVersionEl = $('[data-role="footer-version"]');

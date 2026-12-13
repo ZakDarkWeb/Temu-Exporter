@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "author": "Basit",
   "name": "Temu Order Exporter",
-  "version": "5.6.1",
+  "version": "5.6.2",
   "description": "Export Temu Seller bulk-shipping orders to Excel, with a product filter on the Manage Orders page (orders per product, tick matching orders for bulk labels), Shipping From warehouse column and product summary.",
   "minimum_chrome_version": "111",
   "permissions": [
@@ -28,6 +28,7 @@
       ],
       "js": [
         "constants.js",
+        "signature.js",
         "xlsx.js",
         "content.js"
       ],
@@ -39,6 +40,7 @@
       ],
       "js": [
         "constants.js",
+        "signature.js",
         "content.js"
       ],
       "run_at": "document_idle"
@@ -49,6 +51,7 @@
       ],
       "js": [
         "constants.js",
+        "signature.js",
         "orders-filter.js"
       ],
       "run_at": "document_idle"
@@ -79,7 +82,8 @@
         "icons/*.png"
       ],
       "matches": [
-        "https://seller.temu.com/*"
+        "https://seller.temu.com/*",
+        "https://*.temu.com/*"
       ]
     }
   ]
