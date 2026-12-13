@@ -1,9 +1,10 @@
+/* Temu Order Exporter · © Basit */
 /**
- * Temu Order Exporter — Service Worker (v5.5.1)
+ * Temu Order Exporter — Service Worker (v5.5.2)
  */
 'use strict';
 
-importScripts('constants.js');
+importScripts('constants.js', 'signature.js');
 const C = self.TEMU_CONSTANTS;
 const { STORAGE_KEYS, MSG, SELLER_ORIGIN, BULK_PATH, DETAIL_PATH, ORDERS_PATH } = C;
 

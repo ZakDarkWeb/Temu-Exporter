@@ -1,3 +1,4 @@
+/* Temu Order Exporter · © Basit */
 (() => {
   'use strict';
 
@@ -1186,6 +1187,7 @@
       <div class="temu-exporter-resize-handle" aria-hidden="true" title="Drag to resize"></div>
     `;
     document.documentElement.appendChild(panel);
+    window.BASIT_SIGNATURE?.hook(panel.querySelector('.temu-exporter-logo'));
     // Set the icon src correctly via runtime URL (works for both header and FAB)
     const headerImg = panel.querySelector('img.te-header-icon');
     if (headerImg) headerImg.src = chrome.runtime.getURL('icons/icon128.png');

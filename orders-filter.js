@@ -1,5 +1,6 @@
+/* Temu Order Exporter · © Basit */
 /**
- * Temu Order Exporter — Orders-page Product Filter (v5.5.1)
+ * Temu Order Exporter — Orders-page Product Filter (v5.5.2)
  *
  * Runs on the Temu Seller "Manage Orders" list (orders.html). Reads the rendered
  * order table, groups the rows by product (Goods ID) or variant (SKU ID) and
@@ -385,6 +386,7 @@
       list: shadow.querySelector('[data-ref="list"]')
     };
     shadow.addEventListener('click', onClick);
+    window.BASIT_SIGNATURE?.hook(shadow.querySelector('.head strong'), shadow);
     ui.search.addEventListener('input', () => renderList());
     document.documentElement.appendChild(host);
     setOpen(prefs.open);

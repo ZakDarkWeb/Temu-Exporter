@@ -1,5 +1,10 @@
 # Changelog
 
+## 5.5.2 — 2026-12-13
+
+### Added
+- **Author signature (Basit)**: New drop-in `signature.js` loaded on every page and in the service worker. It prints a "Made with ♥ by Basit" line with the logo in the DevTools console, and shows a hidden credit card with the logo after 5 quick clicks on the Workspace logo, the in-page card logo or the Product Filter title. The manifest `author`, the workspace `<meta name="author">`, source file headers and the Excel file properties (Author / Company) also carry the name.
+
 ## 5.5.1 — 2026-11-30
 
 ### Added

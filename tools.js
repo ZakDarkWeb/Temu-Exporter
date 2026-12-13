@@ -1,5 +1,6 @@
+/* Temu Order Exporter · © Basit */
 /**
- * Temu Order Exporter — Workspace & Tools (v5.5.1)
+ * Temu Order Exporter — Workspace & Tools (v5.5.2)
  */
 (() => {
   'use strict';
@@ -820,6 +821,7 @@
   });
 
   // Init
+  window.BASIT_SIGNATURE?.hook($('.tp-logo'));
   const versionEl = $('[data-role="version"]');
   if (versionEl) versionEl.textContent = `WORKSPACE & TOOLS · v${chrome.runtime.getManifest().version}`;
   const footerVersionEl = $('[data-role="footer-version"]');

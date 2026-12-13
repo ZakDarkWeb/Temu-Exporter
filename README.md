@@ -1,4 +1,4 @@
-# Temu Order Exporter (v5.5.1)
+# Temu Order Exporter (v5.5.2)
 
 Chrome extension (Manifest V3) that exports orders from the Temu Seller **Buy shipping in bulk** page to a structured, professional Excel workbook (.xlsx).
 
@@ -41,6 +41,7 @@ All processing is 100% local. No data leaves your browser.
 | `xlsx.js` | XLSX/ZIP writer (native, zero dependencies). |
 | `tools.html/js/css` | Modern tabbed Workspace: live batch monitor, search, history archive, settings. |
 | `orders-filter.js` | Manage Orders page: product filter panel (counts per product, filter, tick orders for bulk labels). |
+| `signature.js` | Author signature (Basit): console credit with logo and a hidden 5-click credit card. Drop-in for other extensions. |
 | `content.css` | Draggable cyber-glass floating card and minimized circular ring gauge styles. |
 
 ## Development & Installation
