@@ -826,7 +826,7 @@
     const sig = window.BASIT_SIGNATURE;
     if (!sig) return;
     $('[data-role="basit-header"]')?.appendChild(sig.badge(document, { size: 'md' }));
-    $('[data-role="basit-footer"]')?.appendChild(sig.badge(document, { text: 'Made with \u2665 by Basit' }));
+    $('[data-role="basit-footer"]')?.appendChild(sig.badge(document));
     sig.hook($('.tp-logo'));
   })();
   const versionEl = $('[data-role="version"]');
